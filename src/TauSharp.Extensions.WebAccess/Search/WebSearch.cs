@@ -82,7 +82,7 @@ abstract partial class SearchServiceBase(HttpClient http) : ISearchService
     static SearchResult Clean(SearchResult r)
     {
         var title = OneLine(r.Title);
-        return r with { Title = title.Length > 0 ? title : new Uri(r.Url).Host, Snippet = Shorten(OneLine(r.Snippet), SnippetLength), Date = Day(r.Date) };
+        return r with { Title = title.Length > 0 && title != "N/A" ? title : new Uri(r.Url).Host, Snippet = Shorten(OneLine(r.Snippet), SnippetLength), Date = Day(r.Date) };
     }
 
     static string? Day(string? date) => date is { Length: >= 10 } && DateOnly.TryParseExact(date[..10], "yyyy-MM-dd", out _) ? date[..10] : null;

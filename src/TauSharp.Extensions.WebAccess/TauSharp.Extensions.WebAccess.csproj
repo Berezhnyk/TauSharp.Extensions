@@ -10,7 +10,6 @@
   <ItemGroup>
     <PackageReference Include="AngleSharp" Version="1.11.2" />
     <PackageReference Include="PdfPig" Version="0.1.16" />
-    <PackageReference Include="ReverseMarkdown" Version="6.5.1" />
     <PackageReference Include="SmartReader" Version="0.13.0" />
     <None Include="../../LICENSE-pi-web-access.txt" Pack="true" PackagePath="" Visible="false" />
     <InternalsVisibleTo Include="TauSharp.Extensions.WebAccess.Tests" />

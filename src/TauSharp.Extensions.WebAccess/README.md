@@ -15,7 +15,7 @@ In the desktop app, find it under **Settings > Extensions > Find more**. Then ju
 | `web_search` | Titles, addresses and excerpts. Can be limited to recent pages and to certain domains. |
 | `web_fetch` | The text of a web page, PDF or text file, as Markdown. Long pages come in parts. |
 
-Pages that need a sign-in or JavaScript cannot be read. Files can have up to 10 MB.
+Pages that need a sign-in or JavaScript cannot be read, and some sites, such as Stack Overflow, refuse programs. Files can have up to 10 MB.
 
 ## Choose the search service
 
@@ -53,4 +53,4 @@ Keys are kept with your other sign-ins. The environment variables `EXA_API_KEY` 
 
 ## License
 
-Apache-2.0. The design follows [pi-web-access](https://www.npmjs.com/package/pi-web-access) by Nico Bailon (MIT). Pages are read with [SmartReader](https://github.com/strumenta/SmartReader), [ReverseMarkdown](https://github.com/mysticmind/reversemarkdown-net) and [PdfPig](https://github.com/UglyToad/PdfPig).
+Apache-2.0. The design follows [pi-web-access](https://www.npmjs.com/package/pi-web-access) by Nico Bailon (MIT). Pages are read with [SmartReader](https://github.com/strumenta/SmartReader), [AngleSharp](https://github.com/AngleSharp/AngleSharp) and [PdfPig](https://github.com/UglyToad/PdfPig).

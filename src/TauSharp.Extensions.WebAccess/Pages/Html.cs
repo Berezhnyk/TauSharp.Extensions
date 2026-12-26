@@ -1,10 +1,9 @@
-using System.Net;
 using System.Text.RegularExpressions;
 using AngleSharp.Dom;
 using AngleSharp.Html.Dom;
 using AngleSharp.Html.Parser;
-using ReverseMarkdown;
 using SmartReader;
+using TauSharp.Extensions.WebAccess.Search;
 
 namespace TauSharp.Extensions.WebAccess.Pages;
 
@@ -14,11 +13,13 @@ static partial class Html
     /// <summary>Not text, or not visible on the page. Hidden text can also be meant to mislead agents.</summary>
     const string Invisible = "script, style, noscript, template, svg, canvas, iframe, object, embed, link, meta, button, input, select, textarea, [hidden], [aria-hidden=true], [style*='display:none' i], [style*='display: none' i], [style*='visibility:hidden' i], [style*='visibility: hidden' i]";
 
-    static readonly Config Markdown = new() { Flavor = Config.MarkdownFlavor.GitHub, CommonMarkUseHtmlInlineTags = false, Formatting = { RemoveComments = true, OutputLineEnding = "\n" }, Tags = { Unknown = Config.UnknownTagsOption.Bypass } };
+    const int MaxDepth = 500;
 
     public static Page Read(Uri url, string html, bool full)
     {
         var document = new HtmlParser().ParseDocument(html);
+        // Such a page is broken or made to crash programs that follow its structure.
+        if (IsTooDeep(document.DocumentElement)) throw new WebAccessException($"{url} is nested too deeply to be read.");
         FlattenCode(document);
         var title = document.Title?.Trim();
         var hasScripts = document.Scripts.Length > 0;
@@ -43,9 +44,20 @@ static partial class Html
             }
             if (!string.IsNullOrWhiteSpace(article.Title)) title = article.Title.Trim();
         }
-        var text = body is null ? "" : Tidy(new Converter(Markdown).Convert(body.InnerHtml));
+        var text = body is null ? "" : MarkdownWriter.Write(body);
         if (all < 30 && hasScripts) note = "The page has almost no text without JavaScript, which web_fetch does not run.";
         return new(url.AbsoluteUri, string.IsNullOrEmpty(title) ? null : title, text, note);
+    }
+
+    static bool IsTooDeep(INode root)
+    {
+        var depth = 0;
+        for (var node = root; ;)
+        {
+            if (node.FirstChild is { } child) { node = child; if (++depth > MaxDepth) return true; continue; }
+            while (node.NextSibling is null) { if (depth-- <= 0) return false; node = node.Parent!; }
+            node = node.NextSibling;
+        }
     }
 
     static int Words(IElement? e) => e is null ? 0 : Word().Count(e.TextContent);
@@ -77,12 +89,5 @@ static partial class Html
             else image.Remove();
     }
 
-    /// <summary>Removes empty lines, and outside of code the escapes that only a Markdown viewer needs. They would end up in names such as <c>my_name</c>.</summary>
-    static string Tidy(string markdown) => EmptyLines().Replace(LineEnds().Replace(
-        Escapes().Replace(markdown.ReplaceLineEndings("\n"), m => m.Value[0] switch { '`' => m.Value, '\\' => m.Value[1..], _ => WebUtility.HtmlDecode(m.Value) }), "\n"), "\n\n").Trim();
-
-    [GeneratedRegex(@"```[\s\S]*?\n[ \t]*```|`[^`\n]*`|\\[][_*!.+#()~-]|&(?:amp|lt|gt|quot);")] private static partial Regex Escapes();
     [GeneratedRegex(@"\w+")] private static partial Regex Word();
-    [GeneratedRegex(@"[ \t]+\n")] private static partial Regex LineEnds();
-    [GeneratedRegex(@"\n{3,}")] private static partial Regex EmptyLines();
 }

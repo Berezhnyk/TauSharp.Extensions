@@ -58,6 +58,35 @@ public class PageTests
         Assert.Contains("[Headline number 60](https://site.org/item/60)", page.Text);
     }
 
+    [Theory]
+    [InlineData("<p>a<sup id=x><a href=/n>1</a></sup> <b> bold </b>text<br>\n next</p>", "a[1](https://site.org/n) **bold** text\nnext")]
+    [InlineData("<ul><li>a<ul><li>b</li><li></li></ul></li><li><p>c</p></li></ul><ol start=3><li>d</li><li>e</li></ol>", "- a\n  - b\n- c\n\n3. d\n4. e")]
+    [InlineData("<table><tr><td><table><tr><td>1.</td><td></td><td><a href=/a>A</a></td></tr><tr><td>2.</td><td>B</td></tr></table></td></tr></table>", "1. [A](https://site.org/a)\n2. B")]
+    [InlineData("<table><tr><th>a|b<th colspan=2>c<tr><td rowspan=2>x<td>1<td>2<tr><td>3</table>", "| a\\|b | c |  |\n| --- | --- | --- |\n| x | 1 | 2 |\n| x | 3 |  |")]
+    [InlineData("<a href=/p title=t><h3>Head</h3><p>text</p></a>", "[Head text](https://site.org/p)")]
+    [InlineData("<blockquote><p>a</p><p>b</p></blockquote><hr><dl><dt>t</dt><dd>d</dd></dl>", "> a\n> \n> b\n\n---\n\n**t**\n\nd")]
+    [InlineData("<pre>a ``` b\n  <i>c</i></pre><p>`x` <code>y`z</code> &lt;T&gt;</p>", "````\na ``` b\n  c\n````\n\n`x` `` y`z `` <T>")]
+    [InlineData("<p>x <math><semantics><mi>x</mi><annotation encoding='application/x-tex'>x^2</annotation></semantics></math></p>", "x $x^2$")]
+    public async Task Html_becomes_markdown(string html, string expected)
+    {
+        using var reader = new FakeWeb().On("https://site.org/", $"<!doctype html><body>{html}</body>").Reader();
+        Assert.Equal(expected, (await reader.ReadAsync("https://site.org/", true, default)).Text);
+    }
+
+    [Fact]
+    public async Task Extremely_nested_pages_are_refused()
+    {
+        using var reader = new FakeWeb().On("https://site.org/", string.Concat(Enumerable.Repeat("<div>", 200_000)) + "x").Reader();
+        await Assert.ThrowsAsync<WebAccessException>(() => reader.ReadAsync("https://site.org/", false, default));
+    }
+
+    [Fact]
+    public async Task Links_in_markdown_files_are_completed()
+    {
+        using var reader = new FakeWeb().On("https://a.org/docs/a.md", "[b](b.md \"t\") [c](../c) [d](https://d.org) [e](#e) `[f](f)`", "text/plain").Reader();
+        Assert.Equal("[b](https://a.org/docs/b.md \"t\") [c](https://a.org/c) [d](https://d.org) [e](#e) `[f](f)`", (await reader.ReadAsync("https://a.org/docs/a.md", false, default)).Text);
+    }
+
     [Fact]
     public async Task A_page_that_needs_javascript_says_so()
     {

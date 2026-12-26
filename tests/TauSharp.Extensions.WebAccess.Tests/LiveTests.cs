@@ -26,7 +26,7 @@ public class LiveTests(ITestOutputHelper output)
     [InlineData("https://github.com/Berezhnyk/TauSharp", "TauSharp")]
     [InlineData("https://github.com/Berezhnyk/TauSharp/blob/main/README.md", "TauSharp")]
     [InlineData("https://arxiv.org/pdf/1706.03762", "Attention")]
-    [InlineData("https://stackoverflow.com/questions/11227809/why-is-processing-a-sorted-array-faster-than-processing-an-unsorted-array", "branch")]
+    [InlineData("https://docs.python.org/3/library/json.html", "json.dumps")]
     [InlineData("https://www.heise.de/", "heise")]
     public async Task Sites_can_be_read(string url, string expected)
     {

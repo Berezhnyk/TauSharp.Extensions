@@ -112,8 +112,12 @@ sealed partial class PageReader : IDisposable
         if (!isText) throw new WebAccessException($"{url} is not text but {type ?? "a binary file"}. Download it with another tool if it is needed.");
         var isHtml = type is "text/html" or "application/xhtml+xml";
         var text = Decode(bytes, charset, isHtml);
-        return isHtml || type is null && HtmlStart().IsMatch(text) ? Html.Read(url, text, full) : new(url.AbsoluteUri, null, text.ReplaceLineEndings("\n").Trim());
+        return isHtml || type is null && HtmlStart().IsMatch(text) ? Html.Read(url, text, full)
+            : new(url.AbsoluteUri, null, (type == "text/markdown" || url.AbsolutePath.EndsWith(".md") ? FullLinks(text, url) : text).ReplaceLineEndings("\n").Trim());
     }
+
+    /// <summary>Completes the links of a Markdown file, so that they can be followed.</summary>
+    internal static string FullLinks(string markdown, Uri url) => RelativeLink().Replace(markdown, m => m.Groups[1].Success && Uri.TryCreate(url, m.Groups[1].Value, out var to) ? $"]({to.AbsoluteUri}{m.Groups[2].Value})" : m.Value);
 
     /// <summary>The encoding comes from the first bytes, the server or the page, in this order.</summary>
     internal static string Decode(byte[] bytes, string? charset, bool isHtml)
@@ -131,5 +135,7 @@ sealed partial class PageReader : IDisposable
     [GeneratedRegex(@"^/([^/]+/[^/]+)/(?:blob|raw)/(.+)$")] private static partial Regex GitHubFile();
     [GeneratedRegex(@"^application/(.+\+)?(json|xml|yaml|x-yaml|toml|javascript|ecmascript|x-javascript|x-sh|sql|graphql|x-ndjson|rtf)$")] private static partial Regex TextType();
     [GeneratedRegex(@"\A\s*(<!doctype html|<html)", RegexOptions.IgnoreCase)] private static partial Regex HtmlStart();
+    // Code comes first, so that it stays as it is.
+    [GeneratedRegex(@"```[\s\S]*?```|`[^`\n]*`|\]\((?!#|[a-zA-Z][\w+.-]*:)([^()\s]+)( +""[^""\n]*"")?\)")] private static partial Regex RelativeLink();
     [GeneratedRegex(@"<meta[^>]+charset\s*=\s*[""']?\s*([\w-]+)", RegexOptions.IgnoreCase)] private static partial Regex Charset();
 }
