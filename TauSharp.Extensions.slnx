@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TauSharp.Extensions.WebAccess/TauSharp.Extensions.WebAccess.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TauSharp.Extensions.WebAccess.Tests/TauSharp.Extensions.WebAccess.Tests.csproj" />
+  </Folder>
+</Solution>

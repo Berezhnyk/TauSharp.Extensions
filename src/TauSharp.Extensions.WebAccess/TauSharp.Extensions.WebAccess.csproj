@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <Title>Web access</Title>
+    <Description>Lets TauSharp search the web and read web pages and PDFs. Searching works without an account; Brave Search and your own SearXNG server can be used instead.</Description>
+    <PackageTags>tausharp;tausharp-extension;web-search;web;search;agent</PackageTags>
+    <!-- MIT covers what is modeled on pi-web-access. -->
+    <PackageLicenseExpression>Apache-2.0 AND MIT</PackageLicenseExpression>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="AngleSharp" Version="1.11.2" />
+    <PackageReference Include="PdfPig" Version="0.1.16" />
+    <PackageReference Include="ReverseMarkdown" Version="6.5.1" />
+    <PackageReference Include="SmartReader" Version="0.13.0" />
+    <None Include="../../LICENSE-pi-web-access.txt" Pack="true" PackagePath="" Visible="false" />
+    <InternalsVisibleTo Include="TauSharp.Extensions.WebAccess.Tests" />
+  </ItemGroup>
+</Project>

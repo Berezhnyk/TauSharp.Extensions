@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <NoWarn>$(NoWarn);xUnit1051</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageReference Include="xunit.v3" Version="4.0.4" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2" />
+    <!-- Runs the extension in a real session of TauSharp, with a scripted model. -->
+    <PackageReference Include="TauSharp.Hosting" Version="0.1.7" />
+    <ProjectReference Include="../../src/TauSharp.Extensions.WebAccess/TauSharp.Extensions.WebAccess.csproj" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>

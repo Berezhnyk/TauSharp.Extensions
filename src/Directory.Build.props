@@ -1,0 +1,21 @@
+<Project>
+  <Import Project="../Directory.Build.props" />
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <!-- TauSharp finds extensions on nuget.org by this type. -->
+    <PackageType>TauSharpExtension</PackageType>
+    <Authors>Ivan Berezhnyk</Authors>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/Berezhnyk/TauSharp.Extensions</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageProjectUrl>https://github.com/Berezhnyk/TauSharp.Extensions/tree/main/src/$(MSBuildProjectName)</PackageProjectUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- TauSharp brings its own copy of this library. An extension does not load in a TauSharp that is older than this version. -->
+    <PackageReference Include="TauSharp.Extensibility" Version="0.1.7" PrivateAssets="all" />
+    <None Include="$(MSBuildThisFileDirectory)../icon.png;$(MSBuildThisFileDirectory)../LICENSE;$(MSBuildThisFileDirectory)../NOTICE" Pack="true" PackagePath="" Visible="false" />
+    <None Include="README.md" Pack="true" PackagePath="" />
+  </ItemGroup>
+</Project>
