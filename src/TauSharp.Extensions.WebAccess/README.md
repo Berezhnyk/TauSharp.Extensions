@@ -19,7 +19,7 @@ Pages that need a sign-in or JavaScript cannot be read, and some sites, such as 
 
 ## Choose the search service
 
-Type `/web-search`.
+Open **Settings > Web access** in the desktop app, or type `/settings` in the terminal and choose **Web access**. `/web-search` asks for the service in a conversation.
 
 | Service | |
 |---|---|
@@ -35,11 +35,11 @@ Keys are kept with your other sign-ins. The environment variables `EXA_API_KEY` 
 
 - The search service sees what the agent searches for, and websites see your IP address when it reads them.
 - A web page can contain text that tries to give the agent orders. The agent is told not to follow it, and text that is hidden on the page is mostly left out, but this is no complete protection. Look at what it does after reading pages you do not trust.
-- `web_fetch` does not open your own computer or network, such as `localhost` or your router. To allow a host, name it in `web-access.json`.
+- `web_fetch` does not open your own computer or network, such as `localhost` or your router. To allow a host, add it in the settings under **Hosts in your own network**.
 
-## Settings
+## Settings file
 
-`~/.tausharp/agent/web-access.json`:
+Everything except the keys is in `~/.tausharp/agent/web-access.json`:
 
 ```json
 {
