@@ -37,13 +37,12 @@ static partial class Html
             Clean(main, url);
             var words = Words(main.Body);
             // The main text of a list or a start page is a guess that leaves out most of it.
-            if (words >= 50 && words * 5 >= all)
-            {
-                body = main.Body;
-                if (words * 2 < all) note = "This is only the main text of the page. Set full to true to get everything on it.";
-            }
+            if (words >= 50 && words * 5 >= all) body = main.Body;
             if (!string.IsNullOrWhiteSpace(article.Title)) title = article.Title.Trim();
         }
+        // Next best is what the page itself calls its main part.
+        if (!full && body == document.Body && document.QuerySelector("main, [role=main]") is { } marked && Words(marked) >= 50) body = marked;
+        if (Words(body) * 2 < all) note = "This is only the main part of the page. Set full to true to get everything on it.";
         var text = body is null ? "" : MarkdownWriter.Write(body);
         if (all < 30 && hasScripts) note = "The page has almost no text without JavaScript, which web_fetch does not run.";
         return new(url.AbsoluteUri, string.IsNullOrEmpty(title) ? null : title, text, note);

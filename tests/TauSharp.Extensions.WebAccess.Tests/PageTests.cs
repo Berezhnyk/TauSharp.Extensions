@@ -88,6 +88,18 @@ public class PageTests
     }
 
     [Fact]
+    public async Task What_a_page_calls_its_main_part_comes_without_menus()
+    {
+        var items = string.Concat(Enumerable.Range(1, 60).Select(i => $"<li><a href='/item/{i}'>Item {i}</a></li>"));
+        using var reader = new FakeWeb().On("https://site.org/", $"<html><body><nav><ul>{items.Replace("Item", "Menu entry of the site")}</ul></nav><main><ul>{items}</ul></main></body></html>").Reader();
+        var page = await reader.ReadAsync("https://site.org/", false, default);
+        Assert.StartsWith("- [Item 1](https://site.org/item/1)", page.Text);
+        Assert.DoesNotContain("Menu", page.Text);
+        Assert.Contains("full", page.Note);
+        Assert.Contains("Menu", (await reader.ReadAsync("https://site.org/", true, default)).Text);
+    }
+
+    [Fact]
     public async Task A_page_that_needs_javascript_says_so()
     {
         using var reader = new FakeWeb().On("https://app.org/", "<html><head><title>App</title></head><body><div id=root></div><script src=a.js></script></body></html>").Reader();
