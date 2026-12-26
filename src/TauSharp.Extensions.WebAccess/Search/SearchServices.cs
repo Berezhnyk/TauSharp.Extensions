@@ -10,10 +10,13 @@ sealed class SearchServices(HttpClient http, Func<string, string?>? environment 
     /// <summary>Where the key of a service is kept in the user's credentials.</summary>
     public static string CredentialId(SearchService service) => "web-search:" + service.ToString().ToLowerInvariant();
 
+    /// <summary>The environment variable that can hold the key of a service.</summary>
+    public static string Variable(SearchService service) => service.ToString().ToUpperInvariant() + "_API_KEY";
+
     /// <summary>The key that the user entered, else the one in <c>EXA_API_KEY</c> or <c>BRAVE_API_KEY</c>.</summary>
     public string? Key(SearchService service, ICredentialStore credentials)
     {
-        var key = credentials.Get(CredentialId(service))?.Key is { } stored ? ConfigValue.Resolve(stored) : _environment(service.ToString().ToUpperInvariant() + "_API_KEY");
+        var key = credentials.Get(CredentialId(service))?.Key is { } stored ? ConfigValue.Resolve(stored) : _environment(Variable(service));
         return string.IsNullOrWhiteSpace(key) ? null : key.Trim();
     }
 
@@ -29,8 +32,8 @@ sealed class SearchServices(HttpClient http, Func<string, string?>? environment 
         switch (config.Search)
         {
             case SearchService.Exa: return [Exa() ?? new ExaFreeSearch(http)];
-            case SearchService.Brave: return [Brave() ?? throw new WebAccessException("Brave Search needs a key. The user can enter one with /web-search.")];
-            case SearchService.Searxng: return [Searxng() ?? throw new WebAccessException("The address of the SearXNG server is missing. The user can enter it with /web-search.")];
+            case SearchService.Brave: return [Brave() ?? throw new WebAccessException("Brave Search needs a key. It is set in the settings, under Web access.")];
+            case SearchService.Searxng: return [Searxng() ?? throw new WebAccessException("The address of the SearXNG server is missing. It is set in the settings, under Web access.")];
             default:
                 List<ISearchService> found = [.. new[] { Searxng(), Brave(), Exa() }.OfType<ISearchService>()];
                 return found.Count > 0 ? found : [new ExaFreeSearch(http)];

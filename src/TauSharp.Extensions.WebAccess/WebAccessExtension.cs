@@ -10,7 +10,7 @@ using TauSharp.Extensions.WebAccess.Search;
 
 namespace TauSharp.Extensions.WebAccess;
 
-/// <summary>Adds the tools <c>web_search</c> and <c>web_fetch</c>, and the command <c>/web-search</c> to choose the search service.</summary>
+/// <summary>Adds the tools <c>web_search</c> and <c>web_fetch</c>, the command <c>/web-search</c> to choose the search service, and a page in the settings.</summary>
 public sealed class WebAccessExtension : IExtension
 {
     /// <summary>Longest part of a page in one result, about 7,000 tokens.</summary>
@@ -78,6 +78,7 @@ public sealed class WebAccessExtension : IExtension
         });
 
         tau.RegisterCommand("web-search", new() { Description = "Choose the service for web searches", Handler = (_, ctx) => SetUpAsync(ctx) });
+        tau.RegisterSettings(new() { Title = "Web access", Description = "The agent searches the web and reads web pages. The search service sees what it searches for.", Fields = Fields });
         tau.On<SessionShutdownEvent>((_, _) => { reader?.Dispose(); reader = null; return Task.CompletedTask; });
         return Task.CompletedTask;
     }
@@ -134,6 +135,50 @@ public sealed class WebAccessExtension : IExtension
         return ToolResult.Text(text.ToString(), new JsonObject { ["url"] = page.Url, ["title"] = page.Title, ["length"] = length });
     }
 
+    /// <summary>What the user can set. Only the fields that matter for the chosen service are there.</summary>
+    IReadOnlyList<SettingsField> Fields(ISettingsContext ctx)
+    {
+        var config = WebAccessConfig.Load(ctx.AgentDir);
+        // Reads the file again, because it may have changed since the page was opened.
+        Task Save(Func<WebAccessConfig, WebAccessConfig> change) { change(WebAccessConfig.Load(ctx.AgentDir)).Save(ctx.AgentDir); return Task.CompletedTask; }
+        bool Shows(SearchService service) => config.Search == service || config.Search == SearchService.Automatic;
+
+        List<SettingsField> fields =
+        [
+            new ChoiceField("search", "Search service", "Automatic uses what you set up below, and otherwise Exa without an account.", config.Search.ToString(),
+                [new("Automatic", "Automatic"), new("Exa", "Exa"), new("Brave", "Brave Search"), new("Searxng", "SearXNG, your own server")],
+                (value, _) => Save(c => c with { Search = Enum.Parse<SearchService>(value) })),
+        ];
+        if (Shows(SearchService.Searxng))
+            fields.Add(new TextField("searxng", "SearXNG address", "Your server has to allow the format json.", config.SearxngUrl, (value, _) =>
+            {
+                if (value.Length > 0 && !(Uri.TryCreate(value, UriKind.Absolute, out var url) && url.Scheme is "http" or "https")) throw new WebAccessException("The address has to start with http:// or https://.");
+                return Save(c => c with { SearxngUrl = value.Length > 0 ? value : null });
+            }) { Placeholder = "http://localhost:8080" });
+        if (Shows(SearchService.Brave)) fields.Add(Key(SearchService.Brave, "Brave Search key", "From api-dashboard.search.brave.com."));
+        if (Shows(SearchService.Exa)) fields.Add(Key(SearchService.Exa, "Exa key", "From dashboard.exa.ai. Exa also works without one, for a limited number of searches."));
+        fields.Add(new ButtonField("test", "Test the search", "Searches for \"TauSharp\" once.", "Test", async ct =>
+        {
+            var (service, results) = await TestAsync(WebAccessConfig.Load(ctx.AgentDir), ctx.Credentials, ct);
+            return results.Count > 0 ? $"{service} works." : $"{service} answered, but found nothing.";
+        }));
+        fields.Add(new ListField("allowedHosts", "Hosts in your own network", "The agent does not open pages on this computer or in your network, except on the hosts that you list here, one per line.", config.AllowedHosts,
+            (hosts, _) => Save(c => c with { AllowedHosts = hosts })) { Placeholder = "localhost" });
+        return fields;
+
+        SecretField Key(SearchService service, string title, string description)
+        {
+            var id = SearchServices.CredentialId(service);
+            var stored = ctx.Credentials.Get(id) is not null;
+            if (!stored && _search.Key(service, ctx.Credentials) is not null) description = $"The one in {SearchServices.Variable(service)} is used.";
+            return new(service.ToString(), title, description, stored, (key, ct) =>
+                key is null ? ctx.Credentials.DeleteAsync(id, ct) : ctx.Credentials.ModifyAsync(id, _ => Task.FromResult<Credential?>(Credential.ApiKey(key)), ct));
+        }
+    }
+
+    Task<(string Service, IReadOnlyList<SearchResult> Results)> TestAsync(WebAccessConfig config, ICredentialStore credentials, CancellationToken ct) =>
+        _search.SearchAsync(config, credentials, new("TauSharp", 3), ct);
+
     async Task SetUpAsync(IExtensionCommandContext ctx)
     {
         const string free = "Exa, without an account", exa = "Exa, with an API key", brave = "Brave Search, with an API key", searxng = "SearXNG, your own server", automatic = "Automatic, from what is set up";
@@ -157,7 +202,7 @@ public sealed class WebAccessExtension : IExtension
         // A wrong key or address shows now, not in the middle of the next conversation.
         try
         {
-            var (service, results) = await _search.SearchAsync(config, ctx.Credentials, new("TauSharp", 3), ctx.Signal);
+            var (service, results) = await TestAsync(config, ctx.Credentials, ctx.Signal);
             ctx.UI.Notify(results.Count > 0 ? $"Web searches now use {service}. A test search worked." : $"Web searches now use {service}, but a test search found nothing.", results.Count > 0 ? NotifyLevel.Info : NotifyLevel.Warning);
         }
         catch (WebAccessException e) { ctx.UI.Notify($"Saved, but a test search failed. {e.Message}", NotifyLevel.Warning); }

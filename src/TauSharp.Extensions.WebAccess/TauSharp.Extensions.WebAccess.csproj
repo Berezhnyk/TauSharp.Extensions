@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <Title>Web access</Title>
     <Description>Lets TauSharp search the web and read web pages and PDFs. Searching works without an account; Brave Search and your own SearXNG server can be used instead.</Description>
     <PackageTags>tausharp;tausharp-extension;web-search;web;search;agent</PackageTags>

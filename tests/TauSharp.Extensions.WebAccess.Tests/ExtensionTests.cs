@@ -1,5 +1,7 @@
 using TauSharp.Ai;
+using TauSharp.Extensibility;
 using TauSharp.Extensions.WebAccess.Pages;
+using TauSharp.Extensions.WebAccess.Search;
 
 namespace TauSharp.Extensions.WebAccess.Tests;
 
@@ -39,7 +41,7 @@ public class ExtensionTests
         await using var s = await Session.StartAsync();
         var result = await s.CallAsync("web_fetch", """{"url":"http://localhost:8080/"}""");
         Assert.True(result.IsError);
-        Assert.Contains("allowedHosts", result.AllText());
+        Assert.Contains("in the settings, under Web access", result.AllText());
     }
 
     [Fact]
@@ -64,6 +66,33 @@ public class ExtensionTests
         (s.Runtime.UI, _) = FakeUI.Create("SearXNG, your own server", null);
         await s.Runtime.Session.PromptAsync("/web-search");
         Assert.False(File.Exists(WebAccessConfig.FileIn(s.AgentDir)));
+    }
+
+    [Fact]
+    public async Task The_settings_page_sets_up_a_service_and_tests_it()
+    {
+        var web = new FakeWeb().On("https://api.search.brave.com", Results, "application/json");
+        await using var s = await Session.StartAsync(web);
+        var page = s.Runtime.Session.Extensions.SettingsPages.Single();
+        T Field<T>(string id) where T : SettingsField => (T)page.Read().Single(f => f.Id == id);
+        Assert.Equal(["search", "searxng", "Brave", "Exa", "test", "allowedHosts"], page.Read().Select(f => f.Id));
+
+        await Field<ChoiceField>("search").Save("Brave", default);
+        Assert.Equal(["search", "Brave", "test", "allowedHosts"], page.Read().Select(f => f.Id));
+        Assert.Contains("needs a key", (await Assert.ThrowsAsync<WebAccessException>(() => Field<ButtonField>("test").Run(default))).Message);
+        await Field<SecretField>("Brave").Save("key", default);
+        Assert.True(Field<SecretField>("Brave").IsSet);
+        Assert.Equal("Brave Search works.", await Field<ButtonField>("test").Run(default));
+        await Field<SecretField>("Brave").Save(null, default);
+        Assert.Null(s.Credentials.Get("web-search:brave"));
+
+        await Field<ChoiceField>("search").Save("Searxng", default);
+        await Assert.ThrowsAsync<WebAccessException>(async () => await Field<TextField>("searxng").Save("localhost:8080", default));
+        await Field<TextField>("searxng").Save("http://localhost:8080", default);
+        await Field<ListField>("allowedHosts").Save(["localhost"], default);
+        var config = WebAccessConfig.Load(s.AgentDir);
+        Assert.Equal((SearchService.Searxng, "http://localhost:8080"), (config.Search, config.SearxngUrl));
+        Assert.Equal(["localhost"], config.AllowedHosts);
     }
 
     [Fact]

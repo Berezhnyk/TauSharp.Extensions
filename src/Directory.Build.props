@@ -14,7 +14,7 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- TauSharp brings its own copy of this library. An extension does not load in a TauSharp that is older than this version. -->
-    <PackageReference Include="TauSharp.Extensibility" Version="0.1.7" PrivateAssets="all" />
+    <PackageReference Include="TauSharp.Extensibility" Version="0.1.8" PrivateAssets="all" />
     <None Include="$(MSBuildThisFileDirectory)../icon.png;$(MSBuildThisFileDirectory)../LICENSE;$(MSBuildThisFileDirectory)../NOTICE" Pack="true" PackagePath="" Visible="false" />
     <None Include="README.md" Pack="true" PackagePath="" />
   </ItemGroup>

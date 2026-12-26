@@ -40,7 +40,7 @@ sealed class NetworkGuard(Func<IReadOnlyList<string>> allowedHosts, Func<string,
         return addresses;
     }
 
-    static WebAccessException Blocked(string host) => new($"{host} is in the user's own network, which web_fetch does not open. The user can allow it under allowedHosts in web-access.json.");
+    static WebAccessException Blocked(string host) => new($"{host} is in the user's own network, which web_fetch does not open. The user can allow it in the settings, under Web access.");
 
     /// <summary>Connects to an address that was checked, so that a name cannot lead elsewhere the second time it is resolved.</summary>
     public async ValueTask<Stream> ConnectAsync(SocketsHttpConnectionContext context, CancellationToken ct)

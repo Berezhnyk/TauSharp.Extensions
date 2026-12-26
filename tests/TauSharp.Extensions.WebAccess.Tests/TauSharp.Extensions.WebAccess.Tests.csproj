@@ -8,7 +8,7 @@
     <PackageReference Include="xunit.v3" Version="4.0.4" />
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2" />
     <!-- Runs the extension in a real session of TauSharp, with a scripted model. -->
-    <PackageReference Include="TauSharp.Hosting" Version="0.1.7" />
+    <PackageReference Include="TauSharp.Hosting" Version="0.1.8" />
     <ProjectReference Include="../../src/TauSharp.Extensions.WebAccess/TauSharp.Extensions.WebAccess.csproj" />
     <Using Include="Xunit" />
   </ItemGroup>
